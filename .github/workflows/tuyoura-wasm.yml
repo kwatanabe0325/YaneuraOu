@@ -10,7 +10,7 @@ jobs:
         run: |
           mkdir -p build/wasm/tuyoura
           docker run --rm -v ${PWD}:/src -w /src/source emscripten/emsdk:3.1.43 \
-            bash -c "make -j4 clean tournament COMPILER=em++ TARGET_CPU=WASM \
+            bash -c "make -j4 clean tournament COMPILER=em++ TARGET_CPU=WASM PYTHON=python3 \
               YANEURAOU_EDITION=YANEURAOU_ENGINE_SFNN_ka2_4096_8_64_progress8 \
               TARGET=../build/wasm/tuyoura/yaneuraou.tuyoura.js \
               EM_EXPORT_NAME=YaneuraOu ENGINE_NAME=TuyouraOu11mini+YaneuraOu \
