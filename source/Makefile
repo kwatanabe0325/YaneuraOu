@@ -246,8 +246,11 @@ else
 		LDFLAGS += --pre-js worker_pre.js
 		LDFLAGS += -s MODULARIZE=1 -s EXPORT_ES6=1 -s USE_ES6_IMPORT_META=0 -s EXPORT_NAME="$(EM_EXPORT_NAME)" -s ENVIRONMENT=web
 		LDFLAGS += -s FILESYSTEM=1 -s EXIT_RUNTIME=0 -s "EXPORTED_RUNTIME_METHODS=['FS','ccall']"
-		LDFLAGS += -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=50331648 -s MAXIMUM_MEMORY=100663296
-		LDFLAGS += -s STACK_SIZE=8388608
+		# 元の版と同じく探索でスタックを多く使うので 32MB とる（8MB では isready で溢れた）。
+		LDFLAGS += -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=67108864 -s MAXIMUM_MEMORY=117440512
+		LDFLAGS += -s STACK_SIZE=33554432
+		# 名前を縮めない（closure を使わない）。落ちた時に関数名が出るようにする。
+		LDFLAGS += --profiling-funcs -s ASSERTIONS=1
 		else
 		CPPFLAGS += -pthread
 		CPPFLAGS += -s STRICT=1
@@ -263,7 +266,9 @@ else
 		# LDFLAGS += -s PROXY_TO_PTHREAD
 		# LDFLAGS += -s ALLOW_UNIMPLEMENTED_SYSCALLS
 		# LDFLAGS += -s ASSERTIONS
+		ifneq ($(WASM_SINGLE),1)
 		LDFLAGS += -s --closure 1
+		endif
 	endif
 endif
 
