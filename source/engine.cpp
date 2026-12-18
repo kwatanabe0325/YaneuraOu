@@ -506,6 +506,11 @@ std::string Engine::thread_allocation_information_as_string() const {
 
 // 💡 USIで"isready"に対して時間のかかる処理を実行したい時に用いる。
 void Engine::run_heavy_job(std::function<void()> job) {
+#if defined(YO_SINGLE_THREAD)
+    // 1スレッド版: Keep Alive用のスレッドは作れないので、そのまま実行する。
+    job();
+    return;
+#endif
     // --- Keep Alive的な処理 ---
 
     // "isready"を受け取ったあと、"readyok"を返すまで5秒ごとに改行を送るように修正する。(keep alive的な処理)

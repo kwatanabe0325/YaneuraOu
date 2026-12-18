@@ -238,6 +238,17 @@ else
 		#     wasm simd128にコンパイルされる。
 		CPPFLAGS += -msimd128
 		CPPFLAGS += -DUSE_SSE42 -msse4.2
+		ifeq ($(WASM_SINGLE),1)
+		# 1スレッド版（Cloudflare Workers 用。kwatanabe0325 の追加）: スレッドを使わず、"go" はその場で探索して戻る。
+		# Workers はメモリが 128MB までなので、初めのメモリとスタックを小さくする。ES Module で読み込む。
+		CPPFLAGS += -DYO_SINGLE_THREAD
+		CPPFLAGS += -s STRICT=1
+		LDFLAGS += --pre-js worker_pre.js
+		LDFLAGS += -s MODULARIZE=1 -s EXPORT_ES6=1 -s USE_ES6_IMPORT_META=0 -s EXPORT_NAME="$(EM_EXPORT_NAME)" -s ENVIRONMENT=web
+		LDFLAGS += -s FILESYSTEM=1 -s EXIT_RUNTIME=0 -s "EXPORTED_RUNTIME_METHODS=['FS','ccall']"
+		LDFLAGS += -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=50331648 -s MAXIMUM_MEMORY=100663296
+		LDFLAGS += -s STACK_SIZE=8388608
+		else
 		CPPFLAGS += -pthread
 		CPPFLAGS += -s STRICT=1
 		LDFLAGS += --pre-js wasm_pre.js
@@ -248,6 +259,7 @@ else
 		LDFLAGS += -s FILESYSTEM=1 -s EXIT_RUNTIME=0 -s "EXPORTED_RUNTIME_METHODS=['FS','ccall']"
 		LDFLAGS += -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=$(EM_INITIAL_MEMORY_SIZE) -s MAXIMUM_MEMORY=4294967296
 		LDFLAGS += -s STACK_SIZE=67108864
+		endif
 		# LDFLAGS += -s PROXY_TO_PTHREAD
 		# LDFLAGS += -s ALLOW_UNIMPLEMENTED_SYSCALLS
 		# LDFLAGS += -s ASSERTIONS

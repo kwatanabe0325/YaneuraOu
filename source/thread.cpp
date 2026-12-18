@@ -78,6 +78,10 @@ Thread::Thread(Search::SharedState& sharedState,
     this->worker          = std::move(
       worker_factory(sharedState, {n, idxInNuma, totalNuma, this->numaAccessToken}));
 #endif
+#if defined(YO_SINGLE_THREAD)
+    // 1スレッド版: 待機しているスレッドはないので、探索中ではない状態から始める。
+    searching = false;
+#endif
 }
 
 // Destructor wakes up the thread in idle_loop() and waits
@@ -91,6 +95,11 @@ Thread::~Thread() {
 
     // 探索中にスレッドオブジェクトが解体されることはない。
     ASSERT_LV3(!searching);
+
+#if defined(YO_SINGLE_THREAD)
+    // 1スレッド版: 止めるスレッドはない。
+    return;
+#endif
 
     // 探索は終わっているのでexitフラグをセットしてstart_searching()を呼べば終了するはず。
     exit = true;
@@ -118,6 +127,10 @@ void Thread::clear_worker() {
 // 条件変数でブロックし、スレッドが探索を完了するのを待ちます
 
 void Thread::wait_for_search_finished() {
+#if defined(YO_SINGLE_THREAD)
+    // 1スレッド版: 仕事はその場で終わっているので待たない。
+    return;
+#endif
 
     std::unique_lock<std::mutex> lk(mutex);
     cv.wait(lk, [&] { return !searching; });
@@ -127,6 +140,14 @@ void Thread::wait_for_search_finished() {
 // スレッド内で関数を実行します
 
 void Thread::run_custom_job(std::function<void()> f) {
+#if defined(YO_SINGLE_THREAD)
+    // 1スレッド版: 呼び出したスレッドで、その場で実行する（"go" は探索が終わるまで戻らない）。
+    searching = true;
+    if (f)
+        f();
+    searching = false;
+    return;
+#endif
     {
         std::unique_lock<std::mutex> lk(mutex);
         cv.wait(lk, [&] { return !searching; });

@@ -174,7 +174,18 @@ private:
 
 	// stack領域を増やしたstd::thread
 	// Workerは、このthreadに割り当てて実行する。
+#if defined(YO_SINGLE_THREAD)
+	// 🌈 1スレッド版（Cloudflare Workers など、スレッドを作れない所で動かす。kwatanabe0325 の追加）
+	//     スレッドは作らず、仕事（job）は呼び出したスレッドでその場で実行する。
+	struct NoThread {
+		template<class Function, class... Args>
+		explicit NoThread(Function&&, Args&&...) {}
+		void join() {}
+	};
+	NoThread                  stdThread;
+#else
 	NativeThread              stdThread;
+#endif
 
 	// このスレッドおよび評価関数パラメーターが、どのNUMAに属するか。
 	NumaReplicatedAccessToken numaAccessToken;
